@@ -26,7 +26,7 @@ describe('routeAlongPaths', () => {
 
     await routeAlongPaths({} as H3Event, A, B, sport)
 
-    expect(fetch).toHaveBeenCalledWith(`https://api.openrouteservice.org/v2/directions/${profile}/geojson`, expect.anything())
+    expect(fetch).toHaveBeenCalledWith(`https://api.heigit.org/openrouteservice/v2/directions/${profile}/geojson`, expect.anything())
   })
 
   it.each([
@@ -64,7 +64,7 @@ describe('roundTrip', () => {
     const { points, lengthM } = await roundTrip({} as H3Event, A, 3000, 'trail', 42)
 
     const [url, { body }] = fetch.mock.calls[0]!
-    expect(url).toBe('https://api.openrouteservice.org/v2/directions/foot-hiking/geojson')
+    expect(url).toBe('https://api.heigit.org/openrouteservice/v2/directions/foot-hiking/geojson')
     expect(body.coordinates).toEqual([A])
     expect(body.options).toEqual({ round_trip: { length: 3000, points: 3, seed: 42 } })
     expect(body.elevation).toBe(true)

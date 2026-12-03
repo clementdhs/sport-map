@@ -3,7 +3,8 @@ import type { FetchError } from 'ofetch'
 import { type LngLat, type LngLatEle, ROUTING_PROFILES, type SportType, type WayInfo, type WayRange } from '#shared/utils/routes'
 import { withoutZeroElevations } from '#shared/utils/trackElevation'
 
-const ORS_URL = 'https://api.openrouteservice.org'
+// api.openrouteservice.org answers 410 Gone since 2026-11-24, replaced by HeiGIT's unified API (#346).
+const ORS_URL = 'https://api.heigit.org/openrouteservice'
 
 // ORS error codes: 2009 = no route between the points, 2010 = no routable way near a point,
 // 2004 = request exceeds the server limits (e.g. distance).

@@ -42,7 +42,7 @@ const round = (value, digits) => Math.round(value * 10 ** digits) / 10 ** digits
 
 const out = []
 for (const route of ROUTES) {
-  const response = await fetch(`https://api.openrouteservice.org/v2/directions/${route.profile}/geojson`, {
+  const response = await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${route.profile}/geojson`, {
     method: 'POST',
     headers: { 'Authorization': key, 'Content-Type': 'application/json', 'Accept': 'application/geo+json' },
     body: JSON.stringify({

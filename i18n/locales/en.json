@@ -344,6 +344,8 @@
     }
   },
   "offline": {
+    "findingPlaces": "Searching useful places…",
+    "placesMissing": "The useful places couldn't be found. “Update” searches again.",
     "ready": "Route available offline",
     "failed": "Couldn't prepare the route",
     "downloading": "Downloading the map… {percent} %",
@@ -1383,6 +1385,8 @@
       "peak": "Peak"
     },
     "intro": "Water, huts, shelters, parkings, toilets and peaks within {radius} m of the track.",
+    "show": "Show useful places",
+    "hide": "Hide useful places",
     "search": "Find useful places",
     "refresh": "Update",
     "searching": "Searching OpenStreetMap…",

@@ -344,6 +344,8 @@
     }
   },
   "offline": {
+    "findingPlaces": "Recherche des points utiles…",
+    "placesMissing": "Les points utiles n'ont pas pu être trouvés. « Mettre à jour » relance la recherche.",
     "ready": "Parcours disponible hors-ligne",
     "failed": "Préparation impossible",
     "downloading": "Téléchargement de la carte… {percent} %",
@@ -1383,6 +1385,8 @@
       "peak": "Sommet"
     },
     "intro": "Eau, refuges, abris, parkings, toilettes et sommets à moins de {radius} m du tracé.",
+    "show": "Afficher les points utiles",
+    "hide": "Masquer les points utiles",
     "search": "Chercher les points utiles",
     "refresh": "Mettre à jour",
     "searching": "Recherche dans OpenStreetMap…",

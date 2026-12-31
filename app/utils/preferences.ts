@@ -32,7 +32,7 @@ export interface Preferences {
   mapStyle: MapStyleChoice
   // Larger text and stronger contrast, to read in the sun (#149); a cookie mirrors it for the server render.
   outdoorReadability: boolean
-  // Useful places from OpenStreetMap on the route and follow maps (#52), shown unless turned off.
+  // Useful places from OpenStreetMap on the route and follow maps (#52), hidden until the member asks for them (#348).
   osmPlaces: boolean
   // The member's goal for the year, shown on their own profile only (#141); null: none.
   yearGoal: YearGoal | null
@@ -64,7 +64,7 @@ export const PREFERENCES: { [K in AccountPreferenceKey]: PreferenceEntry<Prefere
   defaultSport: { storageKey: 'sport-map:default-sport', parse: parseDefaultSport },
   mapStyle: { storageKey: 'sport-map:map-style', parse: parseMapStyleChoice, ...AS_TEXT },
   outdoorReadability: { storageKey: 'sport-map:outdoor-readability', ...BOOLEAN },
-  osmPlaces: { storageKey: 'sport-map:osm-places', ...BOOLEAN, parse: (value: unknown) => value !== false },
+  osmPlaces: { storageKey: 'sport-map:osm-places', ...BOOLEAN },
   yearGoal: { storageKey: 'sport-map:year-goal', parse: parseYearGoal },
 }
 

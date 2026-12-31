@@ -25,14 +25,14 @@ registerEndpoint('/api/routes/r1/osm-places', {
 
 async function openRoute(saved: RouteOsmPlaces | null) {
   let osm!: ReturnType<typeof useRouteOsmPlaces>
-  await mountSuspended(defineComponent({
+  const page = await mountSuspended(defineComponent({
     setup() {
       osm = useRouteOsmPlaces('r1', ref(TRACK), saved)
       return () => null
     },
   }))
   await flushPromises()
-  return { osm }
+  return { osm, page }
 }
 
 // A page left open would search too when the next test shows the places: they share the preference.
@@ -79,10 +79,10 @@ describe('useRouteOsmPlaces', () => {
 
   it('finds the missing places for the offline copy without showing them', async () => {
     const { osm } = await openRoute(null)
-    expect(await osm.searchIfMissing()).toBe(true)
+    expect(await osm.findForOffline()).toBe('found')
     expect(osm.places.value).toEqual([WATER])
     expect(osm.shown.value).toBe(false)
-    expect(await osm.searchIfMissing()).toBe(false)
+    expect(await osm.findForOffline()).toBe('saved')
     expect(searchOsmPlaces).toHaveBeenCalledTimes(1)
   })
 
@@ -92,18 +92,36 @@ describe('useRouteOsmPlaces', () => {
     const { osm } = await openRoute(null)
     osm.shown.value = true
     await nextTick()
-    const found = osm.searchIfMissing()
+    const found = osm.findForOffline()
     answer([WATER])
-    expect(await found).toBe(true)
+    expect(await found).toBe('found')
     expect(searchOsmPlaces).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes on searching for the offline copy when the member leaves the page, not otherwise', async () => {
+    const signals: AbortSignal[] = []
+    searchOsmPlaces.mockImplementation((_track: LngLat[], signal: AbortSignal) => {
+      signals.push(signal)
+      return new Promise(() => {})
+    })
+    const prepared = await openRoute(null)
+    void prepared.osm.findForOffline()
+    prepared.page.unmount()
+    expect(signals[0]!.aborted).toBe(false)
+
+    const shown = await openRoute(null)
+    shown.osm.shown.value = true
+    await nextTick()
+    shown.page.unmount()
+    expect(signals[1]!.aborted).toBe(true)
   })
 
   it('never fails the offline copy when the search or the save fails', async () => {
     const { osm } = await openRoute(null)
     searchOsmPlaces.mockRejectedValueOnce(new Error('busy'))
-    expect(await osm.searchIfMissing()).toBe(false)
+    expect(await osm.findForOffline()).toBe('missing')
     saveFails = true
-    expect(await osm.searchIfMissing()).toBe(false)
+    expect(await osm.findForOffline()).toBe('missing')
     expect(osm.failure.value).toBeTruthy()
   })
 })

@@ -127,7 +127,7 @@ const viewer = ref<ViewerActivity>(parcours.value.viewer ?? { saved: false, comp
 // track: numbered the same in the list, on the profile and on the map.
 const steps = computed(() => routeSteps(coordinates.value, parcours.value?.elevation_profile, parcours.value?.elevation_gain_m ?? null, parcours.value?.pois ?? []))
 const profileSteps = computed(() => steps.value.map((step, i) => ({ distanceM: step.distanceM, label: String(i + 1) })))
-// Useful places from OpenStreetMap (#52): searched the first time the page shows them, then saved with the route.
+// Useful places from OpenStreetMap (#52): searched the first time they are shown, then saved with the route.
 const osm = useRouteOsmPlaces(parcours.value.id, coordinates, parcours.value.osm_places)
 const osmPlaces = computed(() => placesAlongTrack(coordinates.value, osm.places.value))
 const isOwner = computed(() => user.value?.sub === parcours.value?.owner_id)
@@ -436,7 +436,7 @@ useSeoMeta({
       · {{ formatSpeed(parcours.distance_m, viewer.moving_s) }}
     </p>
 
-    <RouteOffline ref="offline" :route-id="parcours.id" :name="parcours.name" :coordinates="coordinates" />
+    <RouteOffline ref="offline" :route-id="parcours.id" :name="parcours.name" :coordinates="coordinates" :find-places="osm.findForOffline" />
     <OutingImport v-if="user" ref="outingImport" :route-id="parcours.id" drop @imported="onOutingsImported" />
 
     <UTabs v-model="activeTab" :items="tabs" variant="link" :unmount-on-hide="false" class="gap-4">
@@ -468,6 +468,17 @@ useSeoMeta({
             </template>
           </p>
 
+          <!-- Up here so that its button is seen, places being hidden by default (#348). -->
+          <RouteOsmPlaces
+            v-model:shown="osm.shown.value"
+            :places="osmPlaces"
+            :searched-at="osm.searchedAt.value"
+            :searching="osm.searching.value"
+            :failure="osm.failure.value"
+            @search="osm.search"
+            @hover="hoverPoint = $event"
+          />
+
           <RouteSteps
             v-if="steps.length"
             :steps="steps"
@@ -491,15 +502,6 @@ useSeoMeta({
             />
             <p class="text-xs text-muted">{{ t('ways.source') }}</p>
           </div>
-
-          <RouteOsmPlaces
-            :places="osmPlaces"
-            :searched-at="osm.searchedAt.value"
-            :searching="osm.searching.value"
-            :failure="osm.failure.value"
-            @search="osm.search"
-            @hover="hoverPoint = $event"
-          />
         </div>
       </template>
 

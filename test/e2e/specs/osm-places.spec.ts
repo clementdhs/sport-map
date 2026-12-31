@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test, waitForHydration, waitForMap } from '../fixtures'
+import { EMPTY_MAP_STYLE, expect, routeAction, test, waitForHydration, waitForMap } from '../fixtures'
 
 // Useful places from OpenStreetMap along a route (#52), on a private route of the test account created for the
 // test: it has never been searched, whatever other tests did on the seeded routes.
@@ -34,7 +34,7 @@ async function toggleLayer(page: Page) {
   await page.keyboard.press('Escape')
 }
 
-test('finds the useful places once, lists them along the route and shows them on the maps', async ({ page, requestAs }) => {
+test('shows the useful places on request, finds them once, lists them along the route and shows them on the maps', async ({ page, requestAs }) => {
   const { id } = await (await page.request.post('/api/routes', { data: ROUTE })).json() as { id: string }
   const overpass = await mockOverpass(page)
   const { queries } = overpass
@@ -42,6 +42,14 @@ test('finds the useful places once, lists them along the route and shows them on
     await page.goto(`/routes/${id}`)
     const section = page.getByTestId('osm-places')
     const items = section.getByRole('listitem')
+    // Hidden, and not searched, until asked for (#348).
+    await waitForHydration(page)
+    await waitForMap(page)
+    await expect(items).toHaveCount(0)
+    await expect(page.locator('[data-osm-place-marker]')).toHaveCount(0)
+    expect(queries).toHaveLength(0)
+
+    await section.getByRole('button', { name: 'Afficher les points utiles' }).click()
     await expect(items).toHaveCount(3)
     await expect(items.nth(0)).toContainText('Eau potable · km 0,4')
     await expect(items.nth(0)).toContainText('à 20 m du tracé')
@@ -53,15 +61,21 @@ test('finds the useful places once, lists them along the route and shows them on
     expect(queries).toHaveLength(1)
     expect(queries[0]).toContain('(around:200,45.90000,6.10000,45.90000,6.12000)')
 
-    await waitForMap(page)
     const markers = page.locator('[data-osm-place-marker]')
     await expect(markers).toHaveCount(3)
     await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('OpenStreetMap')
 
-    // Saved with the route: no new query.
+    // Saved with the route, and the choice with the member: shown at once, without a new query.
     await page.reload()
     await expect(items).toHaveCount(3)
     expect(queries).toHaveLength(1)
+
+    // Hidden by the same button.
+    await section.getByRole('button', { name: 'Masquer les points utiles' }).click()
+    await expect(items).toHaveCount(0)
+    await expect(markers).toHaveCount(0)
+    await section.getByRole('button', { name: 'Afficher les points utiles' }).click()
+    await expect(markers).toHaveCount(3)
 
     // The layer is turned off in the "Calques" panel, for every map of the member.
     await waitForMap(page)
@@ -93,4 +107,44 @@ test('finds the useful places once, lists them along the route and shows them on
   finally {
     await page.request.delete(`/api/routes/${id}`)
   }
+})
+
+test.describe('offline', () => {
+  // The other tests block the service worker, which would hide requests from page.route().
+  test.use({ serviceWorkers: 'allow' })
+
+  test('preparing a route for offline use finds its places without showing them', async ({ page, context }) => {
+    const { id } = await (await page.request.post('/api/routes', { data: ROUTE })).json() as { id: string }
+    // For the requests the service worker makes too.
+    await context.route('https://api.maptiler.com/maps/**', route => route.fulfill({ json: EMPTY_MAP_STYLE }))
+    const { queries } = await mockOverpass(page)
+    const markers = page.locator('[data-osm-place-marker]')
+    try {
+      await page.goto(`/routes/${id}`)
+      // The choice is the account's: start from hidden places, whatever the test before left.
+      await waitForHydration(page)
+      await page.request.patch('/api/profile/me/preferences', { data: { osmPlaces: false } })
+      await page.evaluate(() => navigator.serviceWorker.ready)
+      await page.reload()
+      await waitForMap(page)
+      const before = queries.length
+
+      await routeAction(page, 'Préparer pour le hors-ligne')
+      await expect(page.getByText('Disponible hors-ligne', { exact: true })).toBeVisible()
+      expect(queries.length).toBe(before + 1)
+      await expect(markers).toHaveCount(0)
+
+      await context.setOffline(true)
+      await page.goto(`/routes/${id}/follow`)
+      await waitForMap(page)
+      await expect(markers).toHaveCount(0)
+      await toggleLayer(page)
+      await expect(markers).toHaveCount(3)
+      await context.setOffline(false)
+    }
+    finally {
+      await context.setOffline(false)
+      await page.request.delete(`/api/routes/${id}`)
+    }
+  })
 })

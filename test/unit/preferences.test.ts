@@ -19,7 +19,7 @@ describe('PREFERENCES', () => {
       defaultSport: null,
       mapStyle: 'theme',
       outdoorReadability: false,
-      osmPlaces: true,
+      osmPlaces: false,
       yearGoal: null,
     })
     expect(PREFERENCES.basemap.parse('scan25')).toBe('maptiler')
@@ -31,9 +31,11 @@ describe('PREFERENCES', () => {
     expect(PREFERENCES.mapStyle.parse('dark')).toBe('dark')
     expect(PREFERENCES.outdoorReadability.parse('true')).toBe(false)
     expect(PREFERENCES.outdoorReadability.decode!('1')).toBe(true)
-    // Shown unless turned off.
-    expect(PREFERENCES.osmPlaces.parse('0')).toBe(true)
+    // Hidden unless asked for (#348); a choice made before stays.
+    expect(PREFERENCES.osmPlaces.parse('1')).toBe(false)
+    expect(PREFERENCES.osmPlaces.parse(true)).toBe(true)
     expect(PREFERENCES.osmPlaces.parse(false)).toBe(false)
+    expect(PREFERENCES.osmPlaces.decode!('1')).toBe(true)
     expect(PREFERENCES.osmPlaces.decode!('0')).toBe(false)
   })
 

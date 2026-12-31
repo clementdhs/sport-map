@@ -1,7 +1,7 @@
 import { createError, readBody } from 'h3'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { flushPromises } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { RouteOsmPlaces } from '#shared/types/routes'
 import type { OsmPlace } from '#shared/utils/osmPlaces'
 import type { LngLat } from '#shared/utils/routes'
@@ -25,15 +25,18 @@ registerEndpoint('/api/routes/r1/osm-places', {
 
 async function openRoute(saved: RouteOsmPlaces | null) {
   let osm!: ReturnType<typeof useRouteOsmPlaces>
-  const page = await mountSuspended(defineComponent({
+  await mountSuspended(defineComponent({
     setup() {
       osm = useRouteOsmPlaces('r1', ref(TRACK), saved)
       return () => null
     },
   }))
   await flushPromises()
-  return { osm, page }
+  return { osm }
 }
+
+// A page left open would search too when the next test shows the places: they share the preference.
+enableAutoUnmount(afterEach)
 
 beforeEach(() => {
   saveFails = false

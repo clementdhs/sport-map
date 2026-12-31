@@ -9,7 +9,8 @@ const props = defineProps<{
   pois?: Poi[]
   // Numbered steps rather than typed points (#233, the route page)
   numberedPois?: boolean
-  // Useful places from OpenStreetMap (#52), shown unless the member turned them off in the "Calques" panel
+  // Useful places from OpenStreetMap (#52), shown if the member asked for them. An empty list
+  // keeps the switch in the "Calques" panel: turning it on makes the page search them (#348).
   osmPlaces?: OsmPlace[]
   // line-gradient colouring the track (slopes, surface or difficulty), null for the plain route colour
   lineGradient?: unknown[] | null
@@ -47,8 +48,8 @@ watch(() => props.hoverPoint, (point) => {
 
 <template>
   <MapView relief :force3d="!!flyover?.subject" @load="onLoad">
-    <template v-if="$slots.controls || osmPlaces?.length" #controls>
-      <USwitch v-if="osmPlaces?.length" v-model="showOsmPlaces" :label="t('osmPlaces.layer')" size="sm" />
+    <template v-if="$slots.controls || osmPlaces" #controls>
+      <USwitch v-if="osmPlaces" v-model="showOsmPlaces" :label="t('osmPlaces.layer')" size="sm" />
       <slot name="controls" />
     </template>
   </MapView>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { LngLat } from '#shared/utils/routes'
+import type { OsmPlacesLookup } from '~/composables/useRouteOsmPlaces'
 import type { OfflineRouteInfo } from '~/utils/offlineRoute'
 
 const { formatShortDate, formatNumber } = useFormat()
@@ -10,6 +11,9 @@ const props = defineProps<{
   routeId: string
   name: string
   coordinates: LngLat[]
+  // Searches the route's useful places when it has none (#348): they can't be found without network. Never
+  // fails.
+  findPlaces: () => Promise<OsmPlacesLookup>
 }>()
 
 const toast = useToast()
@@ -23,6 +27,8 @@ const mapStyle = usePreference('mapStyle')
 const supported = ref(false)
 const info = ref<OfflineRouteInfo | null>(null)
 const progress = ref<{ done: number, total: number } | null>(null)
+// The map is there, the useful places are still being searched.
+const findingPlaces = ref(false)
 
 onMounted(() => {
   supported.value = offlineSupported()
@@ -38,18 +44,32 @@ const sizeLabel = computed(() => {
 async function prepare() {
   progress.value = { done: 0, total: 1 }
   try {
-    info.value = await prepareOfflineRoute(
+    // During the download, as Overpass can take a while; the pages then have to be copied again.
+    const lookup = props.findPlaces()
+    const prepared = await prepareOfflineRoute(
       { id: props.routeId, name: props.name, coordinates: props.coordinates },
       mapStyleUrls(maptilerKey, mapStyle.value),
       (done, total) => (progress.value = { done, total }),
     )
-    toast.add({ title: t('offline.ready'), color: 'success', icon: 'i-lucide-check' })
+    findingPlaces.value = true
+    const places = await lookup
+    if (places === 'found') {
+      await refreshOfflineRoutePages(props.routeId).catch(error => console.warn('[offline] useful places', error))
+    }
+    info.value = prepared
+    if (places === 'missing') {
+      toast.add({ title: t('offline.ready'), description: t('offline.placesMissing'), color: 'warning', icon: 'i-lucide-cloud-alert' })
+    }
+    else {
+      toast.add({ title: t('offline.ready'), color: 'success', icon: 'i-lucide-check' })
+    }
   }
   catch (error) {
     await removeOfflineRoute(props.routeId)
     toast.add({ title: t('offline.failed'), description: errorMessage(error), color: 'error' })
   }
   finally {
+    findingPlaces.value = false
     progress.value = null
   }
 }
@@ -67,7 +87,7 @@ defineExpose({ supported, available, preparing, prepare })
 <template>
   <div v-if="supported && (progress || info)" class="space-y-2 rounded-lg border border-default p-3">
     <div v-if="progress" class="space-y-2" aria-live="polite">
-      <p class="text-sm">{{ t('offline.downloading', { percent }) }}</p>
+      <p class="text-sm">{{ findingPlaces ? t('offline.findingPlaces') : t('offline.downloading', { percent }) }}</p>
       <UProgress :model-value="percent" size="sm" />
     </div>
     <template v-else-if="info">
